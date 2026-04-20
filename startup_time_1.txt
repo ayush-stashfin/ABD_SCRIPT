@@ -1,0 +1,45 @@
+$PACKAGE="com.stashfin.android.debug"
+$ACTIVITY="com.stashfin.android.debug/com.stashfin.android.AppIconPrimary"
+
+function Get-TotalTime {
+    param ($output)
+    foreach ($line in $output) {
+        if ($line -match "TotalTime:\s+(\d+)") {
+            return $matches[1]
+        }
+    }
+    return "NA"
+}
+
+# ================= COLD START =================
+Write-Host "`n===== COLD START ====="
+adb shell am force-stop $PACKAGE
+
+$coldOutput = adb shell am start -W -n $ACTIVITY
+$coldTime = Get-TotalTime $coldOutput
+
+Write-Host "Cold Start Time (ms): $coldTime"
+
+Start-Sleep -Seconds 3
+
+# ================= WARM START =================
+Write-Host "`n===== WARM START ====="
+# App process alive, activity recreated
+adb shell input keyevent 3
+
+$warmOutput = adb shell am start -W -n $ACTIVITY
+$warmTime = Get-TotalTime $warmOutput
+
+Write-Host "Warm Start Time (ms): $warmTime"
+
+Start-Sleep -Seconds 3
+
+# ================= HOT START =================
+Write-Host "`n===== HOT START ====="
+# App already in memory
+adb shell input keyevent 3
+
+$hotOutput = adb shell am start -W -n $ACTIVITY
+$hotTime = Get-TotalTime $hotOutput
+
+Write-Host "Hot Start Time (ms): $hotTime"
